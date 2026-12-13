@@ -1,40 +1,32 @@
-# ntk-scaling-experiments
+# How far does a larger gate budget take ntkmirror?
 
-Independent reproduction and gate-budget scaling study of [ntkmirror](https://github.com/leochlon/ntkmirror) (Hassana Labs), run on a free Colab T4.
+**Joseph Chames** · Independent reproduction and scaling study · Qwen2.5-0.5B-Instruct
 
-## What this is
+Across six budgets, maths loss fell from 0.5926 to 0.5395. A second measurement, the residual from a diagnostic of how closely the gates can approximate a fine-tuning update, dropped sharply by 1,024 gates and then fluctuated. A lower loss did not always coincide with a smaller residual.
 
-ntkmirror adapts frozen language models without changing weights — it learns a small set of per-channel "dials" applied during the forward pass. Controllers compose by addition because different tasks' dials are near-orthogonal.
+[Read the illustrated study](https://hc1012.github.io/ntk-scaling-experiments/) · [Open the notebook](ntkmirror_onboarding.ipynb) · [Upstream method](https://github.com/leochlon/ntkmirror)
 
-Two questions not covered by the repository:
+## What changed
 
-1. Does accuracy keep improving as gate budget scales up, and does composability survive?
-2. Does NTK-duality (reachability) scale the same way as accuracy?
-
-## Key finding
-
-They diverge. Accuracy improves monotonically from 256 to 5,000 gates with no plateau. Reachability (measured via `dual-diagnose`) improves steeply to ~1,024 gates, then saturates. Gates added beyond that improve task performance through something other than better approximating the fine-tuning field.
+[ntkmirror](https://github.com/leochlon/ntkmirror) from Hassana Labs adjusts selected channels during a forward pass while keeping the original weights fixed. The experiment varies the number of channels available for adaptation. The composed run applies both maths and code adjustments.
 
 ## Results
 
-| Gates | Maths NLL ↓ | Realized residual ↓ |
-|-------|------------|---------------------|
-| 256   | 0.593      | 10.17               |
-| 512   | 0.580      | 9.19                |
-| 1024  | 0.572      | 4.24                |
-| 2000  | 0.560      | 4.90                |
-| 3500  | 0.547      | 3.66                |
-| 5000  | 0.540      | 4.43                |
+Lower values are better in all three columns. NLL is negative log likelihood on the maths task. The residual uses a separate scale.
 
-## Full writeup
+| Gates | Maths only NLL | Composed NLL on maths | Realised residual |
+|---:|---:|---:|---:|
+| 256 | 0.5926 | 0.5965 | 10.17 |
+| 512 | 0.5802 | 0.5911 | 9.19 |
+| 1,024 | 0.5717 | 0.5809 | 4.24 |
+| 2,000 | 0.5596 | 0.5680 | 4.90 |
+| 3,500 | 0.5473 | 0.5508 | 3.66 |
+| 5,000 | 0.5395 | 0.5438 | 4.43 |
 
-[hc1012.github.io/ntk-scaling-experiments](https://hc1012.github.io/ntk-scaling-experiments/)
+The table joins the [task scores](sweep_results.json) to the [reachability diagnostics](reachability_results.json) by `gates`. The unadapted maths NLL was 0.6293. The [task plots](sweep_charts.png) and [diagnostic comparison](reachability_vs_accuracy.png) show the two trends.
 
-## Files
+## Limits
 
-- `index.html` — formatted writeup with embedded charts
-- Raw data in `sweep_results.json` and `reachability_results.json` (add these)
+These measurements cover one model on a Colab T4. They describe the budgets tested and do not identify a causal mechanism or an optimal budget for other models.
 
-## Model and hardware
-
-Qwen2.5-0.5B-Instruct, free Colab T4 GPU.
+For a related measurement problem, see [what happens when the same evidence is reordered](https://github.com/Hc1012/order-dispersion-scaling).
